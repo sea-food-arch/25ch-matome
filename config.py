@@ -14,6 +14,7 @@ RAW_DIR = DATA_DIR / "raw"
 ARTICLES_DIR = DATA_DIR / "articles"
 TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
+PUBLIC_DIR = BASE_DIR / "public"
 SITE_DIR = BASE_DIR / "site"
 
 BASE_URL_25CH = "https://25ch.jp"

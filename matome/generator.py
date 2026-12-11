@@ -11,7 +11,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markupsafe import Markup
 
-from config import BOARDS, SITE_DIR, STATIC_DIR, TEMPLATES_DIR, Settings
+from config import BOARDS, PUBLIC_DIR, SITE_DIR, STATIC_DIR, TEMPLATES_DIR, Settings
 from matome.models import MatomeArticle, MatomePost
 from matome.ogp import generate_article_ogp, generate_default_ogp
 
@@ -82,6 +82,15 @@ def build_static_site(
     for asset_file in STATIC_DIR.glob("*"):
         if asset_file.is_file():
             shutil.copy2(asset_file, assets_out_dir / asset_file.name)
+
+    # ルート直下配置用の静的ファイル (Search Console認証ファイル、favicon等) をコピー
+    if PUBLIC_DIR.exists():
+        for pub_item in PUBLIC_DIR.rglob("*"):
+            if pub_item.is_file():
+                rel = pub_item.relative_to(PUBLIC_DIR)
+                dest = output_dir / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(pub_item, dest)
 
     # デフォルト OGP 画像を生成
     generate_default_ogp(settings, assets_out_dir / "og-default.png")
