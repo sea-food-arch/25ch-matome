@@ -1,0 +1,86 @@
+name: Auto Generate 2.5ch Matome Articles
+
+on:
+  schedule:
+    # 日本時間 毎日 07:30 と 20:30 (UTC 22:30 / 11:30)
+    - cron: "30 22 * * *"
+    - cron: "30 11 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "新規生成するまとめ記事数"
+        required: false
+        default: "3"
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check API key presence
+        id: check_key
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "No LLM API key configured in repository Secrets. Skipping generation."
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Crawl 25ch.jp and generate new matome articles
+        if: steps.check_key.outputs.has_key == 'true'
+        env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || '' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-4o-mini' }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || 'https://api.openai.com/v1' }}
+          COUNT: ${{ inputs.count || '3' }}
+        run: python cli.py run --count "$COUNT"
+
+      - name: Commit newly generated articles
+        id: commit
+        if: steps.check_key.outputs.has_key == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/articles/
+          if git diff --cached --quiet; then
+            echo "No new articles to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore: auto-generate 2.5ch matome articles"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: generate
+    if: needs.generate.outputs.changed == 'true' && vars.ENABLE_GITHUB_PAGES == 'true'
+    uses: ./.github/workflows/deploy-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

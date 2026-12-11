@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="archive-box">
+  <h1 class="feed-title">📚 全まとめ記事一覧 ({{ articles|length }}件)</h1>
+  <p class="archive-desc">これまでに自動抽出・まとめ化した2.5ちゃんねる記事のアーカイブです。</p>
+
+  <ul class="archive-list">
+    {% for article in articles %}
+    <li class="archive-row">
+      <span class="archive-date">{{ article.created_at|fmt_date }}</span>
+      <span class="mini-badge board-{{ article.board_slug }}">{{ article.board_name }}</span>
+      <a href="articles/{{ article.article_id }}.html" class="archive-link">{{ article.matome_title }}</a>
+      <span class="archive-meta">({{ article.posts|length }}/{{ article.original_post_count }}レス)</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

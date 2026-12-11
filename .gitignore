@@ -1,0 +1,18 @@
+# Secrets & local config (NEVER commit API keys)
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Raw crawl cache & built static output (rebuilt from data/articles/ on deploy)
+data/raw/
+site/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set board_info = boards.get(article.board_slug, {}) %}
+<article class="matome-article" data-current-article="{{ article.article_id }}">
+  <nav class="breadcrumb" aria-label="パンくずリスト">
+    <a href="{{ root_prefix }}/index.html">ホーム</a>
+    <span>›</span>
+    <a href="{{ root_prefix }}/index.html#board={{ article.board_slug }}">{{ article.board_name }}</a>
+    <span>›</span>
+    <span>{{ article.category_tag }}</span>
+  </nav>
+
+  <header class="article-header">
+    <div class="article-badges">
+      <span class="board-pill board-{{ article.board_slug }}">{{ board_info.get('emoji', '💬') }} {{ article.board_name }}</span>
+      <span class="cat-pill">{{ article.category_tag }}</span>
+      <span class="score-pill">面白さ ★{{ article.fun_score }}</span>
+      <button type="button" class="fav-btn fav-btn-lg" data-fav-id="{{ article.article_id }}">☆ お気に入り</button>
+    </div>
+
+    <h1 class="article-title">{{ article.matome_title }}</h1>
+
+    <div class="article-meta-bar">
+      <span>📅 {{ article.created_at|fmt_date }}</span>
+      <span>💬 元スレ {{ article.original_post_count }}レスから <strong>{{ article.posts|length }}レス</strong> を厳選</span>
+      {% if article.momentum %}
+      <span>🔥 勢い {{ "{:,}".format(article.momentum) }}/日</span>
+      {% endif %}
+      <span>⏱ 約{{ article.reading_minutes }}分</span>
+    </div>
+
+    <div class="source-box">
+      <span class="source-label">引用元スレ</span>
+      <a href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer" class="source-link">
+        {{ article.original_title }} ↗
+      </a>
+    </div>
+
+    {% if article.lead %}
+    <div class="article-lead">{{ article.lead }}</div>
+    {% endif %}
+  </header>
+
+  <section class="thread-stream" aria-label="まとめ本文">
+    {% for post in article.posts %}
+      {% if post.section_heading %}
+      <h2 class="section-divider">{{ post.section_heading }}</h2>
+      {% endif %}
+
+      <div
+        id="res-{{ post.number }}"
+        class="res-item style-{{ post.style }} size-{{ post.size }} {% if post.is_op %}is-op{% endif %}"
+        data-res-num="{{ post.number }}"
+        data-author-id="{{ post.author_id }}"
+      >
+        <div class="res-header">
+          <span class="res-num">{{ post.number }}:</span>
+          <span class="res-name">{{ post.name }}</span>
+          {% if post.is_op %}
+          <span class="op-badge">スレ主</span>
+          {% endif %}
+          <span class="res-date">{{ post.date }}</span>
+          <span class="res-id">ID:{{ post.author_id }}</span>
+        </div>
+
+        <div class="res-body">
+          {{ post|format_body }}
+        </div>
+
+        {% if post.editor_note %}
+        <div class="res-editor-note">💡 {{ post.editor_note }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </section>
+
+  {% if article.editor_comment %}
+  <section class="editor-box">
+    <div class="editor-box-title">📝 管理人のひとこと</div>
+    <p>{{ article.editor_comment }}</p>
+  </section>
+  {% endif %}
+
+  <div class="article-tags-row">
+    {% for tag in article.tags %}
+    <a href="{{ root_prefix }}/index.html#tag={{ tag|urlencode }}" class="tag-chip">#{{ tag }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="article-actions-bottom">
+    <a href="{{ article.source_url }}" target="_blank" rel="noopener noreferrer" class="btn-outline">
+      🌐 2.5ちゃんねるで元スレを全部読む ({{ article.original_post_count }}レス) ↗
+    </a>
+    <button type="button" class="btn-x-share" id="x-share-btn" data-share-title="{{ article.matome_title }}">
+      𝕏 でシェア
+    </button>
+    <a href="{{ root_prefix }}/index.html" class="btn-primary">← まとめ一覧に戻る</a>
+  </div>
+
+  <nav class="prev-next-nav">
+    {% if next_article %}
+    <a href="{{ next_article.article_id }}.html" class="pn-card pn-next">
+      <span class="pn-label">← 新しい記事</span>
+      <span class="pn-title">{{ next_article.matome_title }}</span>
+    </a>
+    {% else %}
+    <div class="pn-spacer"></div>
+    {% endif %}
+
+    {% if prev_article %}
+    <a href="{{ prev_article.article_id }}.html" class="pn-card pn-prev">
+      <span class="pn-label">前の記事 →</span>
+      <span class="pn-title">{{ prev_article.matome_title }}</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  {% if related_articles %}
+  <section class="related-section">
+    <h2 class="related-title">あわせて読みたい2.5chまとめ</h2>
+    <div class="related-grid">
+      {% for rel in related_articles %}
+      <a href="{{ rel.article_id }}.html" class="related-card">
+        <span class="mini-badge board-{{ rel.board_slug }}">{{ rel.board_name }}</span>
+        <span class="related-card-title">{{ rel.matome_title }}</span>
+        <span class="related-card-meta">💬 {{ rel.original_post_count }}レス / ✂️ {{ rel.posts|length }}レス厳選</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}
+
+{% block extra_scripts %}
+<script id="popup-posts-data" type="application/json">{{ popup_posts_json|safe }}</script>
+{% endblock %}

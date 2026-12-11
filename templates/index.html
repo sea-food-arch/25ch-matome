@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if not articles %}
+  <div class="empty-state">
+    <h2>まだまとめ記事がありません</h2>
+    <p><code>python cli.py run --count 5</code> を実行して、2.5ちゃんねるから面白いスレをまとめましょう！</p>
+  </div>
+  {% else %}
+  <div class="feed-header">
+    <h1 class="feed-title" id="feed-heading">新着まとめ記事</h1>
+    <div class="feed-controls">
+      <select id="sort-select" class="sort-select" aria-label="並び替え">
+        <option value="newest">新着順</option>
+        <option value="score">面白さスコア順</option>
+        <option value="momentum">元スレ勢い順</option>
+        <option value="posts">元レス数順</option>
+      </select>
+      <label class="unread-toggle">
+        <input type="checkbox" id="unread-only"> 未読のみ
+      </label>
+    </div>
+  </div>
+
+  <div class="article-list" id="article-list">
+    {% for article in articles %}
+    {% set board_info = boards.get(article.board_slug, {}) %}
+    <article
+      class="article-card {% if loop.first %}is-featured{% endif %}"
+      data-article-id="{{ article.article_id }}"
+      data-board="{{ article.board_slug }}"
+      data-tags="{{ article.tags|join(',') }}"
+      data-score="{{ article.fun_score }}"
+      data-momentum="{{ article.momentum }}"
+      data-posts="{{ article.original_post_count }}"
+      data-created="{{ article.created_at }}"
+      data-search="{{ (article.matome_title ~ ' ' ~ article.original_title ~ ' ' ~ article.category_tag ~ ' ' ~ article.tags|join(' ') ~ ' ' ~ article.lead ~ ' ' ~ article.preview_quotes|join(' '))|lower }}"
+    >
+      <div class="card-top-meta">
+        <span class="board-pill board-{{ article.board_slug }}">{{ board_info.get('emoji', '💬') }} {{ article.board_name }}</span>
+        <span class="cat-pill">{{ article.category_tag }}</span>
+        <span class="meta-dot">•</span>
+        <time class="meta-time">{{ article.created_at|fmt_date }}</time>
+        <span class="read-badge" hidden>既読</span>
+        <button type="button" class="fav-btn" data-fav-id="{{ article.article_id }}" title="お気に入りに追加" aria-label="お気に入り">☆</button>
+      </div>
+
+      <h2 class="card-title">
+        <a href="articles/{{ article.article_id }}.html">{{ article.matome_title }}</a>
+      </h2>
+
+      {% if article.lead %}
+      <p class="card-lead">{{ article.lead }}</p>
+      {% endif %}
+
+      {% if article.preview_quotes %}
+      <div class="card-quotes">
+        {% for q in article.preview_quotes %}
+        <div class="quote-line"><span class="quote-mark">»</span> {{ q }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="card-footer">
+        <div class="card-stats">
+          <span title="元スレ総レス数">💬 元スレ {{ article.original_post_count }}レス</span>
+          <span title="記事に厳選されたレス数">✂️ {{ article.posts|length }}レス厳選</span>
+          {% if article.momentum %}
+          <span title="取得時の勢い">🔥 勢い {{ "{:,}".format(article.momentum) }}/日</span>
+          {% endif %}
+          <span>⏱ 約{{ article.reading_minutes }}分</span>
+        </div>
+        <a href="articles/{{ article.article_id }}.html" class="read-more-btn">続きを読む →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="empty-state" id="no-match-state" hidden>
+    <h3>条件に一致する記事がありません</h3>
+    <p>検索キーワードや板フィルターをリセットしてみてください。</p>
+  </div>
+  {% endif %}
+{% endblock %}

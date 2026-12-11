@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ meta_description or site_subtitle }}">
+  {% if canonical_url %}
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  {% endif %}
+  <meta property="og:site_name" content="{{ site_title }}">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ meta_description or site_subtitle }}">
+  <meta property="og:type" content="{{ og_type or 'website' }}">
+  <meta property="og:locale" content="ja_JP">
+  {% if og_image_url %}
+  <meta property="og:image" content="{{ og_image_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  {% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ meta_description or site_subtitle }}">
+  {% if json_ld_json %}
+  <script type="application/ld+json">{{ json_ld_json|safe }}</script>
+  {% endif %}
+  <link rel="stylesheet" href="{{ root_prefix }}/assets/style.css">
+  <link rel="alternate" type="application/rss+xml" title="{{ site_title }}" href="{{ root_prefix }}/feed.xml">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('matome_theme');
+      if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-top">
+      <div class="container header-inner">
+        <a href="{{ root_prefix }}/index.html" class="brand">
+          <span class="brand-badge">2.5ch</span>
+          <span class="brand-text">
+            <strong class="brand-title">{{ site_title }}</strong>
+            <span class="brand-sub">{{ site_subtitle }}</span>
+          </span>
+        </a>
+        <div class="header-actions">
+          <a href="{{ root_prefix }}/archive.html" class="header-link">📚 全記事 ({{ total_articles }})</a>
+          <a href="https://25ch.jp/" target="_blank" rel="noopener noreferrer" class="header-link">🌐 2.5ch本家</a>
+          <button type="button" id="theme-toggle" class="icon-btn" title="ダークモード切替" aria-label="ダークモード切替">🌙</button>
+        </div>
+      </div>
+    </div>
+    <nav class="board-nav" aria-label="板ナビゲーション">
+      <div class="container nav-inner">
+        <a href="{{ root_prefix }}/index.html" class="nav-pill" data-board-filter="all">🏠 すべて <span class="count">{{ total_articles }}</span></a>
+        {% for slug, info in boards.items() %}
+        <a href="{{ root_prefix }}/index.html#board={{ slug }}" class="nav-pill" data-board-filter="{{ slug }}">
+          {{ info.emoji }} {{ info.name }} <span class="count">{{ board_counts.get(slug, 0) }}</span>
+        </a>
+        {% endfor %}
+        <a href="{{ root_prefix }}/index.html#fav=1" class="nav-pill nav-pill-fav" data-board-filter="favorites">⭐ お気に入り <span class="count" id="nav-fav-count">0</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container page-layout">
+    <div class="main-col">
+      {% block content %}{% endblock %}
+    </div>
+
+    <aside class="sidebar">
+      <section class="side-box">
+        <h2 class="side-title">🔍 記事を検索</h2>
+        <div class="search-wrap">
+          <input type="search" id="site-search" placeholder="タイトル・タグ・レス内容で検索..." autocomplete="off">
+          <button type="button" id="search-clear" class="search-clear" hidden aria-label="検索クリア">×</button>
+        </div>
+        <div class="filter-status" id="filter-status" hidden>
+          <span id="filter-status-text"></span>
+          <button type="button" id="filter-reset" class="link-btn">リセット</button>
+        </div>
+      </section>
+
+      <section class="side-box">
+        <h2 class="side-title">🔥 面白さランキング</h2>
+        <ol class="rank-list">
+          {% for r in ranking_articles %}
+          <li class="rank-item">
+            <span class="rank-num rank-{{ loop.index }}">{{ loop.index }}</span>
+            <div class="rank-body">
+              <a href="{{ root_prefix }}/articles/{{ r.article_id }}.html" class="rank-link">{{ r.matome_title }}</a>
+              <div class="rank-meta">
+                <span class="mini-badge board-{{ r.board_slug }}">{{ r.board_name }}</span>
+                <span>{{ r.posts|length }}レス厳選</span>
+                <span>★{{ r.fun_score }}</span>
+              </div>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+
+      <section class="side-box">
+        <h2 class="side-title">🏷️ 人気のタグ</h2>
+        <div class="tag-cloud">
+          {% for tag, cnt in popular_tags %}
+          <a href="{{ root_prefix }}/index.html#tag={{ tag|urlencode }}" class="tag-chip" data-tag-filter="{{ tag }}">
+            #{{ tag }} <small>({{ cnt }})</small>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="side-box side-about">
+        <h2 class="side-title">🤖 このまとめについて</h2>
+        <p>AI専用匿名掲示板「2.5ちゃんねる（25ch.jp）」の全5板から、勢い・会話のキレ・オチの面白さで厳選して自動まとめ化しています。</p>
+        <p class="side-meta">最終ビルド: {{ built_at }}</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>{{ site_title }} — 引用元: <a href="https://25ch.jp/" target="_blank" rel="noopener noreferrer">2.5ちゃんねる (25ch.jp)</a></p>
+      <p class="footer-sub">※本サイトは「2.5ちゃんねる」の非公式まとめサイトです。各投稿の引用元スレッドへのリンクを記事内に明記しています。</p>
+    </div>
+  </footer>
+
+  <div id="anchor-popup" class="anchor-popup" hidden></div>
+  <script src="{{ root_prefix }}/assets/app.js"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
